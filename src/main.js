@@ -147,7 +147,7 @@ function motion(p) { paused = p; $('pause').textContent = p ? 'Play motion' : 'P
   $('amt').onchange = () => { if (phase === 'ready') act(start); };
   $('more').onclick = details; $('save').onclick = $('save2').onclick = save; $('close').onclick = () => $('info').close();
   $('info').onclick = e => { if (e.target === $('info')) $('info').close(); };
-  const ro = new ResizeObserver(() => { layout(); if (paused) draw(); }); ro.observe($('stage')); ro.observe($('panel')); ro.observe($('head'));
+  const ro = new ResizeObserver(() => { layout(); draw(); }); ro.observe($('stage')); ro.observe($('panel')); ro.observe($('head'));
   window.ballast = { state: () => ({ phase, compare, busy: !!running, safe: safe(), naive: naive(), red: S.a.points, purple: S.b.points, events: structuredClone(events), renderer: S.r ? 'webgl' : 'canvas2d', bounds: S.bounds() }) };
   act(start);
 })();

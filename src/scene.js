@@ -55,7 +55,7 @@ export class Scene {
   /** No WebGL: same simulation, drawn with canvas 2D on a fresh canvas. */
   goFlat() {
     this.r = null; const c = this.canvas.cloneNode(); this.canvas.replaceWith(c); this.canvas = c; this.g2 = c.getContext('2d');
-    if (this.l) { this.setLayout(this.l); this.render(); }
+    this.size = ''; if (this.l) { this.setLayout(this.l); this.render(); }
   }
   assets() {
     const P = o => new THREE.MeshPhysicalMaterial(o);
@@ -152,6 +152,7 @@ export class Scene {
   /** Screen layout. l: {W,H,top,bottom,ax,bx,sx,twinAx,umax,fixed} in CSS px */
   setLayout(l) {
     this.l = l; this.cam.aspect = l.W / l.H; this.snapCam = true;
+    const size = l.W + 'x' + l.H; if (size === this.size) return; this.size = size; // sizing clears the canvas, so only when it changed
     if (this.r) this.r.setSize(l.W, l.H, false); else { const d = Math.min(devicePixelRatio, 2); this.canvas.width = l.W * d; this.canvas.height = l.H * d; this.g2.setTransform(d, 0, 0, d, 0, 0); }
   }
   fit() {

@@ -60,12 +60,15 @@ const watchPixels = () => { // slow clock, and a pixel read after everything tha
   const raf = requestAnimationFrame.bind(window), RO = ResizeObserver; let t = performance.now(); window.frames = [];
   const read = (from, before) => { const c = document.getElementById('sea'), gl = window.ballast && c.getContext('webgl2'); if (!gl) return; const px = new Uint8Array(4); gl.readPixels(8, 8, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); frames.push({ from, alpha: px[3], resized: before !== c.width }); };
   window.requestAnimationFrame = f => raf(() => { const w = document.getElementById('sea').width; f(t += 75); read('frame', w); });
-  window.ResizeObserver = class extends RO { constructor(f) { super((...a) => { f(...a); read('resize', document.getElementById('sea').width); }); } };
+  window.ResizeObserver = class extends RO { constructor(f) { super((...a) => { const w = document.getElementById('sea').width; f(...a); read('resize', w); }); } };
 };
 const noBlank = async h => {
   const { p } = h; await p.waitForFunction(() => frames.some(f => f.resized), null, { polling: 100 });
-  for (let i = 0; i < 3; i++) { await p.click('#go'); await p.waitForTimeout(600); }
-  const f = await p.evaluate(() => frames), n = k => f.filter(x => x.from === k).length; assert.ok(n('resize') >= 2, 'panel never resized');
+  const { width, height } = p.viewportSize(), smaller = width > 900 ? 1280 : 360;
+  for (let i = 0; i < 3; i++) { // a real window resize, both ways, while each step is moving
+    await p.click('#go'); await p.waitForTimeout(200); await p.setViewportSize({ width: smaller, height }); await p.waitForTimeout(250); await p.setViewportSize({ width, height }); await p.waitForTimeout(250);
+  }
+  const f = await p.evaluate(() => frames), n = k => f.filter(x => x.from === k).length; assert.ok(f.filter(x => x.from === 'resize' && x.resized).length >= 4, 'window resize not seen');
   const blank = f.filter(x => !x.alpha); assert.equal(blank.length, 0, `${blank.length} blank: ${['frame', 'resize'].map(k => `${blank.filter(x => x.from === k).length} of ${n(k)} after ${k}`)}`);
 };
 const rapid = async h => { // hammer the button during the opening, then keep pressing mid-animation
