@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ballast: when reward points go below zero</title>
+<meta name="description" content="A diving bell shows how a returned purchase can take a rewards balance below zero, and why the same return must only count once. Independent interview project with fictional data.">
+<meta name="theme-color" content="#ffc62e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ffc62e' d='M0 0h32v16H0z'/%3E%3Cpath fill='%230b7f8c' d='M0 16h32v16H0z'/%3E%3Ccircle cx='16' cy='17' r='11' fill='%23e8341c'/%3E%3Ccircle cx='16' cy='17' r='6.5' fill='%23fff4d2' stroke='%23d99a2b' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<noscript><link rel="stylesheet" href="noscript.css"></noscript>
+</head>
+<body>
+<main id="stage">
+  <canvas id="sea" role="img" aria-label="A red diving bell beside a tide staff marked in points. Balloons raise it. Iron weights sink it below the waterline, which is zero."></canvas>
+  <header id="head">
+    <p class="who"><b>Ballast</b> <span>Independent interview project by Abdallah Safi</span></p>
+    <h1><span>A returned purchase</span> <span>can sink your points</span> <span>below zero.</span></h1>
+  </header>
+  <p class="tag" id="tagL" hidden></p><p class="tag red" id="tagA" hidden></p><p class="tag purple" id="tagB" hidden></p>
+  <section id="panel" aria-label="Fictional example">
+    <p class="eg">Fictional example</p>
+    <noscript><p class="nojs">An $800 purchase earns 400 points, which are spent on a $4 credit. Returning it takes the balance to −400. The same return delivered again changes nothing. A $1,000 purchase then earns 500 points: 400 cover the gap and 100 are left to spend.</p></noscript>
+    <div class="say" aria-live="polite"><p id="big">400 points earned and spent.</p><p id="small">They paid for a $4 statement credit.</p></div>
+    <label id="amount" hidden><span id="amtName">First purchase</span><output id="amtOut">$800</output><input id="amt" type="range" aria-labelledby="amtName" min="200" max="800" step="200" value="800"></label>
+    <div class="btns"><button id="go">Return the $800 purchase</button><button class="link" id="compare" hidden>Compare without ID check</button><button class="link" id="save" hidden>Download events (JSON)</button></div>
+    <p class="src"><a href="https://static.brimfinancial.com/brim/pdf_files/2024_ROC_Brim_Rewards_Terms_and_Conditions_EN-upd.pdf#page=2" target="_blank" rel="noopener">Brim’s terms, p. 2: “may become negative”</a> <button id="more">Details</button></p>
+  </section>
+  <div id="tools"><button id="reset" hidden>Start over</button><button id="pause">Pause motion</button></div>
+</main>
+<dialog id="info" aria-labelledby="infoT">
+  <div class="top"><h2 id="infoT">Rules and events</h2><button class="link" id="close">Close</button></div>
+  <ul>
+    <li>Returning a purchase takes back the points it earned, which can leave the balance negative. Later points fill that gap first. <a href="https://static.brimfinancial.com/brim/pdf_files/2024_ROC_Brim_Rewards_Terms_and_Conditions_EN-upd.pdf#page=2" target="_blank" rel="noopener">Terms, p. 2</a></li>
+    <li>At the standard rate, 100 points redeem for $1. <a href="https://static.brimfinancial.com/brim/pdf_files/2024_ROC_Brim_Rewards_Terms_and_Conditions_EN-upd.pdf#page=3" target="_blank" rel="noopener">Terms, p. 3</a></li>
+  </ul>
+  <p>The example uses the standard Brim Mastercard rate of 1 point per $2, an active account in good standing, and a statement balance large enough for the credit. Ignoring a repeated delivery is this demo’s engineering choice, not something the terms describe.</p>
+  <table><thead><tr><th>Delivery</th><th>ID</th><th>ID check</th><th>No check</th></tr></thead><tbody id="log"></tbody></table>
+  <p>All events are invented. This page does not use or describe Brim’s software.</p>
+  <div class="btns"><button id="save2">Download events (JSON)</button></div>
+</dialog>
+<script src="ballast.js"></script>
+</body>
+</html>

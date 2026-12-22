@@ -1,0 +1,14 @@
+.env*
+.git/
+node_modules/
+dist/
+build/
+PRODUCT.md
+BRIEF.md
+REVIEW.md
+screenshots/
+review/
+test-results/
+playwright-report/
+.playwright-cli/
+*.log

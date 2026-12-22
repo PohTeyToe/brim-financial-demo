@@ -1,0 +1,3 @@
+/* Scripts off: no scene to draw and nothing to press, so show the worked example on a solid sea. */
+#stage{background:linear-gradient(#ffc62e,#ffe07a 45%,#0a5a6c 45%,#053f52)}
+#sea,.say,.btns,#tools,#more{display:none}

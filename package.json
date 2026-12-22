@@ -1,0 +1,12 @@
+{
+  "name": "ballast", "version": "1.0.0", "private": true, "type": "module",
+  "description": "Interactive demo of a rewards balance going below zero. Independent interview project, fictional data.",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --format=iife --target=es2022 --legal-comments=eof --outfile=ballast.js",
+    "test": "node --test test/ledger.test.js",
+    "test:browser": "node test/browser.js",
+    "replay": "node scripts/replay.js"
+  },
+  "dependencies": { "three": "0.170.0" },
+  "devDependencies": { "esbuild": "0.24.0", "playwright-core": "1.49.0" }
+}

@@ -1,0 +1,10 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { replay, exportRun, creditCentsFor } from '../src/ledger.js';
+const buy = c => ({ id: 'pur_1', type: 'purchase.posted', amountCents: c }), spend = p => ({ id: 'red_1', type: 'points.redeemed', points: p });
+const ret = { id: 'ret_1', type: 'purchase.returned', purchaseId: 'pur_1' }, next = c => ({ id: 'pur_2', type: 'purchase.posted', amountCents: c });
+const run = [buy(80000), spend(400), ret, ret, next(100000)];
+test('worked example', () => { assert.deepEqual(replay(run).steps.map(s => s.balance), [400, 0, -400, -400, 100]); assert.equal(replay(run).spendable, 100); assert.equal(creditCentsFor(400), 400); });
+test('no ID check deducts twice', () => assert.deepEqual(replay(run, { checkIds: false }).steps.map(s => s.balance), [400, 0, -400, -800, -300]));
+test('any number of repeats changes nothing', () => assert.equal(replay([buy(80000), spend(400), ...Array(9).fill(ret)]).balance, -400));
+test('every slider combination', () => { for (let b = 200; b <= 800; b += 200) for (let n = 200; n <= 1200; n += 200) { const r = replay([buy(b * 100), spend(b / 2), ret, ret, next(n * 100)]); assert.equal(r.balance, (n - b) / 2); assert.equal(r.spendable, Math.max(0, (n - b) / 2)); } });
+test('bad events are rejected', () => { assert.throws(() => replay([ret])); assert.throws(() => replay([{ id: 'x', type: 'nope' }])); });
+test('export is deterministic', () => assert.equal(JSON.stringify(exportRun(run)), JSON.stringify(exportRun(structuredClone(run)))));

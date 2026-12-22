@@ -1,0 +1,5 @@
+{
+  "installCommand": "npm ci",
+  "buildCommand": "npm test && npm run build && mkdir -p dist && cp -R index.html *.css ballast.js fonts licenses dist/",
+  "outputDirectory": "dist"
+}
