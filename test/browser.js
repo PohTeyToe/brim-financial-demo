@@ -8,14 +8,14 @@ await new Promise(f => server.listen(0, '127.0.0.1', f)); const base = `http://1
 const sizes = { desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 844 }, laptop: { width: 1024, height: 700 }, small: { width: 360, height: 740 }, narrow: { width: 900, height: 801 }, short: { width: 390, height: 664 }, shortest: { width: 360, height: 640 } };
 const where = process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }; let failed = 0;
 
-async function check(name, size, { still, noGL, wideText }, fn) {
+async function check(name, size, { still, noGL, wideText, init }, fn) {
   const t0 = Date.now(), b = await chromium.launch({ ...where, args: noGL ? ['--disable-webgl', '--disable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const bad = [];
   try {
     const p = await b.newPage({ viewport: sizes[size], isMobile: size === 'phone' || size === 'small', hasTouch: size === 'phone', reducedMotion: still ? 'reduce' : 'no-preference' });
     p.setDefaultTimeout(25000); p.on('pageerror', e => bad.push(e.message)); p.on('response', r => r.status() >= 400 && bad.push(r.status() + ' ' + r.url())); p.on('request', r => /^http/.test(r.url()) && !r.url().startsWith(base) && bad.push('external ' + r.url()));
     p.on('console', m => m.type() === 'error' && bad.push(m.text()));
-    await p.goto(base); if (wideText) await p.addStyleTag({ content: '#panel *{letter-spacing:.25px}' }); await p.waitForFunction(() => window.ballast);
+    if (init) await p.addInitScript(init); await p.goto(base); if (wideText) await p.addStyleTag({ content: '#panel *{letter-spacing:.25px}' }); await p.waitForFunction(() => window.ballast);
     const h = { p, st: () => p.evaluate(() => ballast.state()), shot: s => shots && p.screenshot({ path: join(shots, `${size}-${noGL && !s.startsWith('flat') ? 'flat-' : ''}${s}.png`) }),
       idle: () => p.waitForFunction(() => !ballast.state().busy), press: async s => { await p.click(s); await p.waitForTimeout(360); },
       fits: async () => assert.deepEqual(await p.evaluate(() => { const o = []; if (document.documentElement.scrollWidth > innerWidth) o.push('wide'); const H = document.getElementById('stage').clientHeight; for (const e of document.querySelectorAll('#panel button,#panel p,#pause,h1,.tag')) { if (!e.offsetParent) continue; const r = e.getBoundingClientRect(); if (r.left < 0 || r.right > innerWidth + 1 || r.top < 0 || r.bottom > H) o.push(e.id || e.className || e.tagName); }
@@ -56,6 +56,18 @@ const moving = async h => { // animated run, with frames caught mid-step
   const t = Date.now(); await h.p.click('#go'); await h.p.waitForFunction(() => document.getElementById('big').textContent.startsWith('Duplicate')); console.log(`     duplicate verdict after ${Date.now() - t}ms`); await h.idle(); await h.p.waitForTimeout(500); await h.shot('m2-duplicate'); await balances(h, 'duplicate', -400);
   await h.p.click('#go'); await h.p.waitForTimeout(1000); await h.shot('m3-lifting'); await h.idle(); await balances(h, 'done', 100);
 };
+const watchPixels = () => { // slow clock, and a pixel read after everything that can clear the canvas
+  const raf = requestAnimationFrame.bind(window), RO = ResizeObserver; let t = performance.now(); window.frames = [];
+  const read = (from, before) => { const c = document.getElementById('sea'), gl = window.ballast && c.getContext('webgl2'); if (!gl) return; const px = new Uint8Array(4); gl.readPixels(8, 8, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); frames.push({ from, alpha: px[3], resized: before !== c.width }); };
+  window.requestAnimationFrame = f => raf(() => { const w = document.getElementById('sea').width; f(t += 75); read('frame', w); });
+  window.ResizeObserver = class extends RO { constructor(f) { super((...a) => { f(...a); read('resize', document.getElementById('sea').width); }); } };
+};
+const noBlank = async h => {
+  const { p } = h; await p.waitForFunction(() => frames.some(f => f.resized), null, { polling: 100 });
+  for (let i = 0; i < 3; i++) { await p.click('#go'); await p.waitForTimeout(600); }
+  const f = await p.evaluate(() => frames), n = k => f.filter(x => x.from === k).length; assert.ok(n('resize') >= 2, 'panel never resized');
+  const blank = f.filter(x => !x.alpha); assert.equal(blank.length, 0, `${blank.length} blank: ${['frame', 'resize'].map(k => `${blank.filter(x => x.from === k).length} of ${n(k)} after ${k}`)}`);
+};
 const rapid = async h => { // hammer the button during the opening, then keep pressing mid-animation
   const { p } = h; await p.evaluate(() => { for (let i = 0; i < 12; i++) document.getElementById('go').click(); }); assert.equal((await h.st()).events.length <= 3, true);
   await p.waitForFunction(() => ballast.state().phase === 'returned'); for (let i = 0; i < 9; i++) { await p.waitForTimeout(370); await p.evaluate(() => document.getElementById('go').click()); }
@@ -81,6 +93,7 @@ const groups = [
   [['wider text, twins', 'small', { still: true, wideText: true }, twins], ['wider text, twins', 'shortest', { still: true, wideText: true }, twins]],
   [['animated', 'desktop', {}, moving], ['no WebGL, animated', 'desktop', { noGL: true }, moving]],
   [['animated', 'phone', {}, moving], ['pause mid-step', 'phone', {}, pauses]],
+  [['no blank frames', 'phone', { init: watchPixels }, noBlank], ['no blank frames', 'desktop', { init: watchPixels }, noBlank]],
   [['pause mid-step', 'desktop', {}, pauses], ['rapid presses, pause', 'phone', {}, rapid], ['story, reduced motion', 'laptop', still, story('')], ['slider, export, details', 'phone', still, extras]],
 ];
 for (const g of groups) await Promise.all(g.filter(c => `${c[0]} ${c[1]}`.includes(process.env.ONLY || '')).map(c => check(...c)));

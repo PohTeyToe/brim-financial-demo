@@ -167,8 +167,8 @@ export class Scene {
       const min = l.top + l.H * .075 + 8; if (wl < min) { wl = min; U = Math.min(cap, (l.H - l.bottom - pad - wl) / -lo); } }
     return { U, wl };
   }
-  /** Advance in small substeps so slow machines stay in real time, then draw once. */
-  step(dt) { const n = Math.max(1, Math.ceil(dt / .02)); for (let i = 0; i < n; i++) this.advance(dt / n); this.render(); this.adapt(dt); }
+  /** Advance in small substeps so slow machines stay in real time, then draw once. Drawing comes last: resizing clears the canvas. */
+  step(dt) { const n = Math.max(1, Math.ceil(dt / .02)); for (let i = 0; i < n; i++) this.advance(dt / n); this.adapt(dt); this.render(); }
   adapt(dt) { if (!this.r || !dt) return; this.slow = this.slow * .95 + (dt > .034 ? .05 : 0); if (this.slow > .6 && this.ratio > .75) { this.ratio = Math.max(.75, this.ratio * .7); this.r.setPixelRatio(this.ratio); this.slow = 0; } }
   advance(dt) {
     this.t += dt; this.wu.t.value = this.t;
