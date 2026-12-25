@@ -86,6 +86,15 @@ const pauses = async h => { // pause part-way through every step: it must settle
     assert.equal(await p.getAttribute('#go', 'aria-disabled'), null); await p.click('#pause');
   }
 };
+const doubles = async h => { // a real double-click at one spot, while the controls move under the pointer
+  const { p } = h, extra = [], at = p.viewportSize().width < 900 ? .25 : .5; p.on('popup', () => extra.push('new tab')); p.on('download', () => extra.push('download'));
+  const twice = async s => { const r = await p.locator(s).boundingBox(); await p.mouse.dblclick(r.x + r.width * at, r.y + r.height / 2); await p.waitForTimeout(400); await h.idle(); };
+  await h.idle(); await twice('#go'); await balances(h, 'returned', -400);
+  await twice('#go'); await balances(h, 'duplicate', -400); assert.equal((await h.st()).compare, false); assert.equal(await p.textContent('#amtOut'), '$1,000');
+  await twice('#compare'); await balances(h, 'duplicate', -400, -800);
+  await twice('#go'); await balances(h, 'done', 100, -300); assert.deepEqual(extra, []);
+  assert.deepEqual(await p.evaluate(() => [document.activeElement.id, String(getSelection())]), ['go', '']);
+};
 // Independent checks run side by side in small groups, so software rendering is not starved. ONLY=text runs matching checks.
 const still = { still: true }, flat = async h => { assert.equal((await h.st()).renderer, 'canvas2d'); await story('flat-')(h); };
 const groups = [
@@ -97,6 +106,7 @@ const groups = [
   [['animated', 'desktop', {}, moving], ['no WebGL, animated', 'desktop', { noGL: true }, moving]],
   [['animated', 'phone', {}, moving], ['pause mid-step', 'phone', {}, pauses]],
   [['no blank frames', 'phone', { init: watchPixels }, noBlank], ['no blank frames', 'desktop', { init: watchPixels }, noBlank]],
+  [['double-click', 'phone', still, doubles], ['double-click', 'shortest', still, doubles], ['double-click', 'laptop', still, doubles]],
   [['pause mid-step', 'desktop', {}, pauses], ['rapid presses, pause', 'phone', {}, rapid], ['story, reduced motion', 'laptop', still, story('')], ['slider, export, details', 'phone', still, extras]],
 ];
 for (const g of groups) await Promise.all(g.filter(c => `${c[0]} ${c[1]}`.includes(process.env.ONLY || '')).map(c => check(...c)));

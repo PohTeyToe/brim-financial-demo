@@ -47,8 +47,12 @@ async function act(fn) {
   running = fn(); controls(); await running;
   if (me === seq) { running = null; S.instant = paused; if (paused) draw(); }
 }
-// A double-click on one button is one press. Other buttons respond at once.
-const once = fn => { let last = -1e9; return () => { const t = performance.now(); if (t - last < 350) return; last = t; fn(); }; };
+// A double-click is one press. A step moves the controls under the pointer, so the panel ignores it meanwhile.
+let pressed = -1e9, hold;
+const once = fn => () => {
+  const t = performance.now(); if (t - pressed < 350) return;
+  pressed = t; $('panel').style.pointerEvents = 'none'; clearTimeout(hold); hold = setTimeout(() => { $('panel').style.pointerEvents = ''; }, 350); fn();
+};
 
 /* ---------- the story ---------- */
 async function start() {
@@ -142,6 +146,7 @@ function motion(p) { paused = p; $('pause').textContent = p ? 'Play motion' : 'P
   S = new Scene($('sea')); layout(); motion(paused);
   $('go').onclick = once(() => act(forward)); $('compare').onclick = once(() => { act(showNaive); $('go').focus({ preventScroll: true }); });
   $('reset').onclick = once(() => { act(start); $('go').focus({ preventScroll: true }); });
+  $('sea').onmousedown = e => { if (e.detail > 1) e.preventDefault(); }; // the ignored half of a double-click: keep the focus, select no text
   $('pause').onclick = () => motion(!paused); reduced.onchange = e => motion(e.matches);
   $('amt').oninput = e => { const v = e.target.value * 100; if (phase === 'ready') buy = v; else next = v; controls(); };
   $('amt').onchange = () => { if (phase === 'ready') act(start); };
